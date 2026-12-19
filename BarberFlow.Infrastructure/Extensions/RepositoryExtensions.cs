@@ -39,6 +39,7 @@ public static class RepositoryExtensions
         services.AddScoped<BarberFlow.Application.Features.Barber.Availability.BarberAvailabilityAccess>();
         services.AddScoped<BarberFlow.Application.Features.Owner.Availability.OwnerAvailabilityAccess>();
         services.AddScoped<ILocationSearchRepository, LocationSearchRepository>();
+        services.AddScoped<BarberFlow.Application.Features.Client.Profile.ClientProfileAccess>();
 
         return services;
     }

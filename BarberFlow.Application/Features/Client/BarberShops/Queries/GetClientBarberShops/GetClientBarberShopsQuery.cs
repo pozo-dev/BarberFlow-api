@@ -4,6 +4,6 @@ namespace BarberFlow.Application.Features.Client.BarberShops.Queries.GetClientBa
 
 public sealed record GetClientBarberShopsQuery(
     string? Search,
-    string? City,
+    int? LocationSearchId,
     int Page,
     int PageSize) : IRequest<ClientBarberShopPageDto>;

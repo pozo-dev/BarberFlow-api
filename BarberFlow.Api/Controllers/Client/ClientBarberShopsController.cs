@@ -1,6 +1,5 @@
 using BarberFlow.Application.Features.Client.BarberShops.Queries.GetClientBarberShopById;
 using BarberFlow.Application.Features.Client.BarberShops.Queries.GetClientBarberShops;
-using BarberFlow.Application.Features.Client.Locations.Queries.GetClientCities;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,22 +21,14 @@ public sealed class ClientBarberShopsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ClientBarberShopPageDto>> GetAll(
         [FromQuery] string? search,
-        [FromQuery] string? city,
+        [FromQuery] int? locationSearchId,
         CancellationToken cancellationToken,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
         var result = await _mediator.Send(
-            new GetClientBarberShopsQuery(search, city, page, pageSize),
+            new GetClientBarberShopsQuery(search, locationSearchId, page, pageSize),
             cancellationToken);
-        return Ok(result);
-    }
-
-    [HttpGet("cities")]
-    public async Task<ActionResult<IReadOnlyList<string>>> GetCities(
-        CancellationToken cancellationToken)
-    {
-        var result = await _mediator.Send(new GetClientCitiesQuery(), cancellationToken);
         return Ok(result);
     }
 

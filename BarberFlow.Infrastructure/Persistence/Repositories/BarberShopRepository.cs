@@ -5,6 +5,7 @@ namespace BarberFlow.Infrastructure.Persistence.Repositories;
 public class BarberShopRepository : IBarberShopRepository
 {
     private readonly BarberFlowDbContext _context;
+    private readonly Dictionary<int, IReadOnlyCollection<int>> _locationScopeCache = [];
 
     public BarberShopRepository(BarberFlowDbContext context)
     {
@@ -38,17 +39,22 @@ public class BarberShopRepository : IBarberShopRepository
 
     public async Task<IReadOnlyList<BarberShop>> SearchActiveAsync(
         string? search,
-        string? city,
+        int? locationSearchId,
         int skip,
         int take,
         CancellationToken cancellationToken)
     {
-        return await BuildActiveSearchQuery(search, city)
+        var locationIds = locationSearchId is > 0
+            ? await GetLocationScopeIdsAsync(locationSearchId.Value, cancellationToken)
+            : null;
+
+        return await (await BuildActiveSearchQuery(search, locationSearchId, cancellationToken))
             .Include(shop => shop.Branches.Where(branch =>
                 branch.IsActive &&
                 branch.Schedules.Any(schedule => !schedule.IsClosed) &&
                 _context.Collaborators.Any(collaborator =>
-                    collaborator.BranchId == branch.Id && collaborator.IsActive)))
+                    collaborator.BranchId == branch.Id && collaborator.IsActive) &&
+                (locationIds == null || locationIds.Contains(branch.LocationSearchId))))
                 .ThenInclude(branch => branch.LocationSearch)
             .OrderBy(shop => shop.Name)
             .Skip(skip)
@@ -58,30 +64,23 @@ public class BarberShopRepository : IBarberShopRepository
 
     public Task<int> CountActiveAsync(
         string? search,
-        string? city,
+        int? locationSearchId,
+        CancellationToken cancellationToken) =>
+        CountActiveAsyncCore(search, locationSearchId, cancellationToken);
+
+    private async Task<int> CountActiveAsyncCore(
+        string? search,
+        int? locationSearchId,
         CancellationToken cancellationToken)
     {
-        return BuildActiveSearchQuery(search, city).CountAsync(cancellationToken);
+        return await (await BuildActiveSearchQuery(search, locationSearchId, cancellationToken))
+            .CountAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<string>> GetActiveCitiesAsync(
+    private async Task<IQueryable<BarberShop>> BuildActiveSearchQuery(
+        string? search,
+        int? locationSearchId,
         CancellationToken cancellationToken)
-    {
-        return await _context.Branches
-            .AsNoTracking()
-            .Where(branch =>
-                branch.IsActive &&
-                branch.BarberShop.IsActive &&
-                branch.BarberShop.Services.Any(service => service.IsActive) &&
-                _context.Collaborators.Any(collaborator =>
-                    collaborator.BranchId == branch.Id && collaborator.IsActive))
-            .Select(branch => branch.LocationSearch.DisplayName)
-            .Distinct()
-            .OrderBy(city => city)
-            .ToListAsync(cancellationToken);
-    }
-
-    private IQueryable<BarberShop> BuildActiveSearchQuery(string? search, string? city)
     {
         var query = _context.BarberShops
             .AsNoTracking()
@@ -103,14 +102,59 @@ public class BarberShopRepository : IBarberShopRepository
                 shop.Branches.Any(branch => branch.LocationSearch.DisplayName.Contains(value)));
         }
 
-        if (!string.IsNullOrWhiteSpace(city))
+        if (locationSearchId is > 0)
         {
-            var value = city.Trim();
+            var locationIds = await GetLocationScopeIdsAsync(
+                locationSearchId.Value,
+                cancellationToken);
             query = query.Where(shop =>
-                shop.Branches.Any(branch => branch.IsActive && branch.LocationSearch.DisplayName.Contains(value)));
+                shop.Branches.Any(branch =>
+                    branch.IsActive && locationIds.Contains(branch.LocationSearchId)));
         }
 
         return query;
+    }
+
+    private async Task<IReadOnlyCollection<int>> GetLocationScopeIdsAsync(
+        int locationSearchId,
+        CancellationToken cancellationToken)
+    {
+        if (_locationScopeCache.TryGetValue(locationSearchId, out var cachedLocationIds))
+        {
+            return cachedLocationIds;
+        }
+
+        var rootAreaId = await _context.LocationSearches
+            .AsNoTracking()
+            .Where(location => location.Id == locationSearchId)
+            .Select(location => (int?)location.AdministrativeAreaId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (rootAreaId is null)
+        {
+            return _locationScopeCache[locationSearchId] = Array.Empty<int>();
+        }
+
+        var areaIds = new HashSet<int> { rootAreaId.Value };
+        var frontier = areaIds.ToArray();
+
+        while (frontier.Length > 0)
+        {
+            var children = await _context.AdministrativeAreas
+                .AsNoTracking()
+                .Where(area => area.ParentId.HasValue && frontier.Contains(area.ParentId.Value))
+                .Select(area => area.Id)
+                .ToListAsync(cancellationToken);
+
+            frontier = children.Where(areaIds.Add).ToArray();
+        }
+
+        var locationIds = await _context.LocationSearches
+            .AsNoTracking()
+            .Where(location => areaIds.Contains(location.AdministrativeAreaId))
+            .Select(location => location.Id)
+            .ToListAsync(cancellationToken);
+        return _locationScopeCache[locationSearchId] = locationIds;
     }
 
     public Task<BarberShop?> GetActiveWithDetailsAsync(

@@ -821,6 +821,9 @@ namespace BarberFlow.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int?>("HomeLocationSearchId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -830,6 +833,8 @@ namespace BarberFlow.Infrastructure.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HomeLocationSearchId");
 
                     b.HasIndex("PhoneNumber")
                         .IsUnique();
@@ -1149,6 +1154,16 @@ namespace BarberFlow.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("BarberFlow.Domain.Entities.User", b =>
+                {
+                    b.HasOne("BarberFlow.Domain.Entities.LocationSearch", "HomeLocation")
+                        .WithMany()
+                        .HasForeignKey("HomeLocationSearchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("HomeLocation");
                 });
 
             modelBuilder.Entity("BarberFlow.Domain.Entities.UserProfile", b =>

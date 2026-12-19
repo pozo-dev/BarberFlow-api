@@ -24,6 +24,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.CreatedAt)
             .IsRequired();
 
+        builder.HasIndex(x => x.HomeLocationSearchId);
+
         // Relationships
 
         builder.HasMany(x => x.Profiles)
@@ -44,6 +46,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasMany(x => x.Appointments)
             .WithOne(x => x.User)
             .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.HomeLocation)
+            .WithMany()
+            .HasForeignKey(x => x.HomeLocationSearchId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

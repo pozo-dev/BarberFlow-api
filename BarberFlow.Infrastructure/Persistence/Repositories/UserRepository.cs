@@ -30,4 +30,23 @@ public class UserRepository : IUserRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
     }
+
+    public Task<User?> GetByIdWithHomeLocationAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        _context.Users
+            .AsNoTracking()
+            .Include(user => user.HomeLocation)
+                .ThenInclude(location => location!.AdministrativeArea)
+                    .ThenInclude(area => area.AdministrativeAreaType)
+            .SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
+
+    public Task<User?> GetByIdForUpdateAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        _context.Users
+            .Include(user => user.HomeLocation)
+                .ThenInclude(location => location!.AdministrativeArea)
+                    .ThenInclude(area => area.AdministrativeAreaType)
+            .SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 }

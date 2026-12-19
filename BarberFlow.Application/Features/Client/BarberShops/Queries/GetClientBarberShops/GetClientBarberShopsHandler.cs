@@ -21,11 +21,11 @@ public sealed class GetClientBarberShopsHandler
         var pageSize = Math.Clamp(request.PageSize, 1, 20);
         var totalCount = await _barberShopRepository.CountActiveAsync(
             request.Search,
-            request.City,
+            request.LocationSearchId,
             cancellationToken);
         var shops = await _barberShopRepository.SearchActiveAsync(
             request.Search,
-            request.City,
+            request.LocationSearchId,
             (page - 1) * pageSize,
             pageSize,
             cancellationToken);
