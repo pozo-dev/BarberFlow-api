@@ -45,6 +45,8 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
             x.DeviceId
         });
 
+        builder.HasIndex(x => x.ExpiresAt);
+
         builder.HasOne(x => x.User)
             .WithMany(x => x.RefreshTokens)
             .HasForeignKey(x => x.UserId)

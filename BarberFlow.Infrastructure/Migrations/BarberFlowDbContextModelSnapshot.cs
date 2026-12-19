@@ -661,6 +661,8 @@ namespace BarberFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExpiresAt");
+
                     b.HasIndex("UserId");
 
                     b.HasIndex("UserId", "CreatedAt");
@@ -709,6 +711,8 @@ namespace BarberFlow.Infrastructure.Migrations
 
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("ExpiresAt");
 
                     b.HasIndex("UserProfileId");
 

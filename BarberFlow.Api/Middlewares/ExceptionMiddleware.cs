@@ -86,6 +86,8 @@ public sealed class ExceptionMiddleware
 
             InvalidCredentialsException => StatusCodes.Status401Unauthorized,
 
+            OtpRequestRateLimitExceededException => StatusCodes.Status429TooManyRequests,
+
             InvalidRefreshTokenException => StatusCodes.Status401Unauthorized,
 
             UnauthorizedException => StatusCodes.Status401Unauthorized,

@@ -75,6 +75,8 @@ else
 
 app.UseGlobalExceptionHandling();
 
+app.UseRateLimiter();
+
 app.UseAuthentication();
 
 app.UseAuthorization();

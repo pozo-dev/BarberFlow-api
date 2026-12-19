@@ -42,6 +42,8 @@ public class OtpCodeConfiguration : IEntityTypeConfiguration<OtpCode>
             x.CreatedAt
         });
 
+        builder.HasIndex(x => x.ExpiresAt);
+
         builder.HasOne(x => x.User)
             .WithMany(x => x.OtpCodes)
             .HasForeignKey(x => x.UserId)

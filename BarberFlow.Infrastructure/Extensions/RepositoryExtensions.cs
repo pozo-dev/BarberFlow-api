@@ -8,6 +8,7 @@ using BarberFlow.Infrastructure.Persistence.Repositories.Owner;
 using BarberFlow.Infrastructure.Persistence.Repositories.Barber;
 using BarberFlow.Infrastructure.Persistence;
 using BarberFlow.Infrastructure.Persistence.Repositories;
+using BarberFlow.Infrastructure.BackgroundServices;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BarberFlow.Infrastructure.Extensions;
@@ -22,6 +23,7 @@ public static class RepositoryExtensions
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<IOtpCodeRepository, OtpCodeRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddHostedService<AuthenticationDataCleanupService>();
         services.AddScoped<IBarberShopRepository, BarberShopRepository>();
         services.AddScoped<IServiceRepository, ServiceRepository>();
         services.AddScoped<IServicePriceRepository, ServicePriceRepository>();

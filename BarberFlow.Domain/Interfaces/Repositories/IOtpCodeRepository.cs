@@ -7,4 +7,6 @@ public interface IOtpCodeRepository
     Task<OtpCode?> GetByIdAsync(Guid otpId, CancellationToken cancellationToken);
     Task<OtpCode?> GetLastValidOtpAsync(Guid userId, CancellationToken cancellationToken);
     Task InvalidateAllAsync(Guid userId, CancellationToken cancellationToken);
+    Task<int> CountIssuedSinceAsync(Guid userId, DateTimeOffset since, CancellationToken cancellationToken);
+    Task<int> DeleteExpiredBeforeAsync(DateTimeOffset threshold, CancellationToken cancellationToken);
 }

@@ -28,17 +28,13 @@ public class OtpCodeRepository : IOtpCodeRepository
     public async Task<OtpCode?> GetLastValidOtpAsync(Guid userId, CancellationToken cancellationToken)
     {
         return await _context.OtpCodes
-                        .Where(x => x.UserId == userId && !x.IsUsed)
+                        .Where(x => x.UserId == userId && !x.IsUsed && x.ExpiresAt > DateTimeOffset.UtcNow)
                         .OrderByDescending(x => x.CreatedAt)
                         .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task InvalidateAllAsync(Guid userId, CancellationToken cancellationToken)
     {
-        //await _context.OtpCodes
-        //                .Where(x => x.UserId == userId && !x.IsUsed)
-        //                .ExecuteUpdateAsync(setter => setter.SetProperty(o => o.IsUsed, true));
-
         var otpCodes = await _context.OtpCodes
                               .Where(x => x.UserId == userId && !x.IsUsed)
                               .ToListAsync(cancellationToken);
@@ -47,5 +43,23 @@ public class OtpCodeRepository : IOtpCodeRepository
         {
             optCode.MarkAsUsed();
         }
+    }
+
+    public Task<int> CountIssuedSinceAsync(
+        Guid userId,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
+    {
+        return _context.OtpCodes
+            .CountAsync(x => x.UserId == userId && x.CreatedAt >= since, cancellationToken);
+    }
+
+    public Task<int> DeleteExpiredBeforeAsync(
+        DateTimeOffset threshold,
+        CancellationToken cancellationToken)
+    {
+        return _context.OtpCodes
+            .Where(x => x.ExpiresAt <= threshold)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }

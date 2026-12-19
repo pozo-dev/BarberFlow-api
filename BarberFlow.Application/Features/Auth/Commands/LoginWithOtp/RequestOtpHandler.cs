@@ -2,6 +2,7 @@ using BarberFlow.Application.Common.Exceptions;
 using BarberFlow.Application.Common.Security;
 using BarberFlow.Application.Features.Appointments.Exceptions;
 using BarberFlow.Application.Features.Auth.DTOs;
+using BarberFlow.Application.Features.Auth.Exceptions;
 using BarberFlow.Domain.Constants;
 using BarberFlow.Domain.Entities;
 using BarberFlow.Domain.Interfaces;
@@ -43,6 +44,15 @@ public class RequestOtpHandler: IRequestHandler<RequestOtpCommand, OtpResponseDt
 
         if (profile == null)
             throw new UserProfileNotFoundException();
+
+        var requestedSince = DateTimeOffset.UtcNow
+            .AddMinutes(-AuthenticationSettings.OtpRequestWindowMinutes);
+
+        var requestCount = await _otpCodeRepository
+            .CountIssuedSinceAsync(user.Id, requestedSince, cancellationToken);
+
+        if (requestCount >= AuthenticationSettings.OtpMaxRequestsPerWindow)
+            throw new OtpRequestRateLimitExceededException();
 
         await _otpCodeRepository.InvalidateAllAsync(user.Id, cancellationToken);
 

@@ -3,6 +3,7 @@ using BarberFlow.Application.Features.Auth.Commands.Logout;
 using BarberFlow.Application.Features.Auth.Commands.RefreshUserToken;
 using BarberFlow.Application.Features.Auth.Commands.VerifyOtp;
 using BarberFlow.Application.Features.Auth.DTOs;
+using BarberFlow.Application.Features.Auth.Exceptions;
 using BarberFlow.Application.Features.Auth.Queries.LoginContext;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -35,6 +36,11 @@ public class AuthController : ControllerBase
             var result = await _mediator.Send(command, cancellationToken);
             return Ok(result);
         }
+        catch (OtpRequestRateLimitExceededException exception)
+        {
+            Response.Headers["Retry-After"] = "600";
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { message = exception.Message });
+        }
         catch (Exception)
         {
             // Mensaje gen�rico para evitar filtrado de informaci�n
@@ -51,7 +57,7 @@ public class AuthController : ControllerBase
             var result = await _mediator.Send(command, cancellationToken);
             return Ok(result);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             // Devuelve siempre un mensaje gen�rico para evitar enumeraci�n de usuarios
             return Unauthorized(new { message = "Credenciales inv�lidas." });

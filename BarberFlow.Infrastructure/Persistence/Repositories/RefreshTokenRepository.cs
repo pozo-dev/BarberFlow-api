@@ -17,10 +17,10 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         _context.RefreshTokens.Add(token);
     }
 
-    public async Task<RefreshToken?> GetByTokenAsync(string token, CancellationToken cancellationToken)
+    public async Task<RefreshToken?> GetByTokenAsync(string tokenHash, CancellationToken cancellationToken)
     {
         return await _context.RefreshTokens
-            .FirstOrDefaultAsync(x => x.Token == token && x.RevokedAt == null && x.ExpiresAt > DateTimeOffset.UtcNow, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Token == tokenHash, cancellationToken);
     }
 
     public async Task<List<RefreshToken>> GetActiveByUserIdAsync(Guid userId, CancellationToken cancellationToken)
@@ -40,5 +40,14 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         {
             token.Revoke(reason);
         }
+    }
+
+    public Task<int> DeleteExpiredBeforeAsync(
+        DateTimeOffset threshold,
+        CancellationToken cancellationToken)
+    {
+        return _context.RefreshTokens
+            .Where(x => x.ExpiresAt <= threshold)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }
