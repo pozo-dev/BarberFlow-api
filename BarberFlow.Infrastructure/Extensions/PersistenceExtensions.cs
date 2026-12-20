@@ -12,7 +12,8 @@ public static class PersistenceExtensions
     {
         services.AddDbContext<BarberFlowDbContext>(options =>
             options.UseSqlServer(
-                configuration.GetConnectionString("DefaultConnection")));
+                configuration.GetConnectionString("DefaultConnection"),
+                sqlServerOptions => sqlServerOptions.UseCompatibilityLevel(120)));
 
         return services;
     }
